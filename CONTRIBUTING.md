@@ -30,13 +30,13 @@
 
 ## 提交前自检
 
-1. `node --check` 检查所有改动的 `.js` 文件，再运行 `python3 scripts/check_repo.py` 做结构、样式与敏感信息自检；
+1. `node --check` 检查所有改动的 `.js` 文件，`node --test tests/format.test.js` 运行工具函数单元测试，再运行 `python3 scripts/check_repo.py` 做结构、样式与敏感信息自检；
 2. 开发者工具中确认无编译错误、五个页面可正常渲染；
 3. 回归核心链路：绑定 → 充值 → 核销 → 流水 → 撤销 → 余额回滚；
 4. 确认未提交 AppSecret、云环境 ID、体验成员名单、`project.private.config.json` 或任何内部档案；
 5. `git status` 确认工作区干净且只含预期改动。
 
-CI 会在 PR 上自动执行语法检查与结构校验，详见 `.github/workflows/ci.yml`。
+CI 会在 PR 上自动执行语法检查、单元测试与结构校验，详见 `.github/workflows/ci.yml`。
 
 ## 许可证
 

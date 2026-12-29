@@ -27,5 +27,8 @@ jobs:
             node --check "$f" || exit 1
           done
 
+      - name: 工具函数单元测试
+        run: node --test tests/format.test.js
+
       - name: 结构、样式与敏感信息自检
         run: python3 scripts/check_repo.py
