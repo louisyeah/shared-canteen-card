@@ -1,0 +1,89 @@
+<view class="page">
+  <view wx:if="{{needBind}}" class="bind-banner" bindtap="onGoBind">
+    <text class="bind-banner-text">尚未绑定成员身份，请先绑定后再登记核销 ›</text>
+  </view>
+
+  <view class="step-tip">
+    仅显示并登记你本人的核销。用餐后选择餐别即可记账；余额不足或为负也可继续核销，余额据实记为负数，后续充值自动抵扣补齐。
+  </view>
+
+  <view wx:if="{{errorText}}" class="card error-card">
+    <view class="error-msg">{{errorText}}</view>
+    <button class="ghost-btn" bindtap="onRetry">重试</button>
+  </view>
+
+  <block wx:else>
+    <!-- 1. 用餐人员（仅本人） -->
+    <view class="section-head">
+      <text class="section-title">1. 用餐人员</text>
+      <text class="section-sub">仅本人</text>
+    </view>
+    <view class="member-list">
+      <view
+        wx:for="{{members}}"
+        wx:key="_id"
+        class="member-item {{selectedMemberId === item._id ? 'active' : ''}}"
+      >
+        <view class="member-avatar">{{item.avatarText}}</view>
+        <view class="member-info">
+          <view class="member-name">{{item.name}}<text wx:if="{{item.isSelf}}" class="self-tag">我</text></view>
+          <view class="member-balance-sub">余额 {{item.balanceText}}</view>
+        </view>
+        <text class="tag {{item.isLow ? 'tag-warn' : 'tag-ok'}}">{{item.statusText}}</text>
+      </view>
+    </view>
+
+    <!-- 2. 选择餐别 -->
+    <view class="section-head">
+      <text class="section-title">2. 餐别</text>
+      <text class="section-sub">按固定标准扣款</text>
+    </view>
+    <view class="meal-list">
+      <view
+        wx:for="{{meals}}"
+        wx:key="key"
+        class="meal-item {{selectedMealType === item.key ? 'active' : ''}}"
+        bindtap="onSelectMeal"
+        data-key="{{item.key}}"
+      >
+        <view class="meal-icon">{{item.icon}}</view>
+        <view class="meal-label">{{item.label}}</view>
+        <view class="meal-price">{{item.priceText}}</view>
+      </view>
+    </view>
+
+    <!-- 3. 扣款预览 -->
+    <view wx:if="{{selectedMember && selectedMeal}}" class="card preview-card">
+      <view class="preview-row">
+        <text class="preview-label">本次核销</text>
+        <text class="preview-desc">{{selectedMember.name}} · {{selectedMeal.label}} {{selectedMeal.priceText}}</text>
+      </view>
+      <view class="preview-row">
+        <text class="preview-label">当前余额</text>
+        <text class="preview-desc">{{selectedMember.balanceText}}</text>
+      </view>
+      <view class="preview-row after-row">
+        <text class="preview-label">核销后余额</text>
+        <text class="preview-after {{willNegative ? 'after-negative' : ''}}">{{afterBalanceText}}</text>
+      </view>
+      <view wx:if="{{willNegative}}" class="negative-tip">
+        ℹ️ 核销后余额将为负，按透支记账；待录入充值金额后据实抵扣补齐。
+      </view>
+    </view>
+
+    <!-- 核销结果提示 -->
+    <view wx:if="{{resultBanner}}" class="result-banner {{resultBanner.showRechargeBtn ? 'warn' : ''}}">
+      <view>✅ {{resultBanner.text}}</view>
+      <view wx:if="{{resultBanner.rechargeTip}}" class="result-sub">{{resultBanner.rechargeTip}}</view>
+      <view wx:if="{{resultBanner.showRechargeBtn}}" class="result-action" bindtap="goRecharge">去登记充值 ›</view>
+    </view>
+
+    <button
+      class="primary-btn submit-btn {{submitting ? 'disabled' : ''}}"
+      bindtap="onSubmit"
+      disabled="{{submitting}}"
+    >
+      {{submitting ? '核销中...' : '确认用餐核销'}}
+    </button>
+  </block>
+</view>

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>共享饭卡账本 · 本地交互预览</title>
+<style>
+  :root {
+    --primary: #e86f3a;
+    --primary-light: #fff3ec;
+    --success: #18a058;
+    --danger: #e5484d;
+    --text: #23262f;
+    --sub: #7c828f;
+    --border: #edeff2;
+    --bg: #f5f6f8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+    background: #1f2430;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 36px;
+    padding: 28px 20px 40px;
+    min-height: 100vh;
+  }
+  .phone {
+    width: 390px;
+    height: 780px;
+    background: var(--bg);
+    border-radius: 36px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.38);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    border: 6px solid #10131a;
+    position: relative;
+  }
+  .statusbar { height: 32px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 12px; font-weight: 600; }
+  .navbar { height: 44px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; border-bottom: 1px solid #f0f1f3; position: relative; }
+  .nav-back { position: absolute; left: 12px; font-size: 13px; color: var(--primary); cursor: pointer; }
+  .content { flex: 1; overflow-y: auto; padding: 12px 12px 24px; scrollbar-width: thin; }
+  .tabbar { height: 56px; background: #fff; border-top: 1px solid var(--border); display: flex; padding-bottom: 4px; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: #8b909a; cursor: pointer; gap: 2px; }
+  .tab.active { color: var(--primary); font-weight: 600; }
+  .tab .ico { font-size: 20px; line-height: 1; }
+  .side { width: 310px; color: #d7dce5; padding-top: 20px; font-size: 13px; line-height: 1.8; }
+  .side h1 { font-size: 20px; margin: 0 0 6px; color: #fff; }
+  .side h3 { font-size: 14px; margin: 20px 0 8px; color: #ffb08a; }
+  .side p { margin: 6px 0; color: #aeb6c4; }
+  .side .box { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+  .side select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: #2b3140; color: #fff; font-size: 13px; margin-top: 6px; }
+  .side button { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+  .side button.ghost { background: rgba(255,255,255,.1); margin-left: 8px; }
+  .hero { background: linear-gradient(135deg, #303642 0%, #474f60 100%); border-radius: 12px; padding: 16px 15px 14px; color: #fff; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(40,46,58,.2); }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+  .hero-title-row { display: flex; align-items: center; }
+  .hero-title { font-size: 18px; font-weight: 700; }
+  .hero-admin { margin-left: 6px; font-size: 10px; padding: 2px 7px; border-radius: 99px; background: var(--primary); }
+  .hero-sub { font-size: 11px; color: rgba(255,255,255,.7); margin-top: 4px; }
+  .hero-right { display: flex; flex-direction: column; align-items: flex-end; }
+  .hero-badge { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.16); }
+  .hero-bind { margin-top: 6px; font-size: 11px; color: #ffd4bc; cursor: pointer; }
+  .hero-stats { display: flex; border-top: 1px solid rgba(255,255,255,.15); padding-top: 12px; }
+  .hero-stat { flex: 1; }
+  .hero-stat-label { font-size: 10px; color: rgba(255,255,255,.68); }
+  .hero-stat-value { font-size: 16px; font-weight: 700; margin-top: 3px; white-space: nowrap; }
+  .hero-stat-value.negative { color: #ff9c9e; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 3px 12px rgba(31,41,55,.05); }
+  .notice { display: flex; align-items: center; background: var(--primary-light); border: 1px solid #ffdcc8; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 11.5px; color: #a95024; line-height: 1.5; }
+  .notice .ico { font-size: 16px; margin-right: 7px; }
+  .bind-banner, .offset-tip, .negative-tip { display: flex; align-items: center; background: #fff4e6; border: 1px solid #ffd599; border-radius: 8px; padding: 9px 11px; margin-bottom: 10px; font-size: 11px; color: #9c5b00; line-height: 1.5; cursor: pointer; }
+  .alert-item { display: flex; align-items: center; background: #fff1f0; border: 1px solid #ffd0cc; border-radius: 8px; padding: 9px 11px; margin-bottom: 6px; font-size: 11.5px; color: #c5373c; cursor: pointer; }
+  .alert-item .txt { flex: 1; line-height: 1.4; }
+  .alert-item .go { color: var(--primary); font-weight: 600; white-space: nowrap; margin-left: 8px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; }
+  .section-title { font-size: 15px; font-weight: 600; }
+  .section-sub { font-size: 11px; color: var(--sub); }
+  .link { color: var(--primary); cursor: pointer; }
+  .member-grid { display: flex; flex-wrap: wrap; margin: 0 -5px; }
+  .member-card { width: calc(50% - 10px); margin: 0 5px 10px; background: #fff; border-radius: 10px; padding: 11px 10px; box-shadow: 0 3px 12px rgba(31,41,55,.05); }
+  .member-card.self-card { border: 1px solid #ffd9c4; }
+  .member-head { display: flex; align-items: center; margin-bottom: 9px; }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-right: 5px; flex-shrink: 0; }
+  .member-name-wrap { flex: 1; display: flex; align-items: center; min-width: 0; cursor: pointer; }
+  .member-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .self-tag, .admin-tag { font-size: 9px; padding: 1px 4px; border-radius: 4px; margin-left: 3px; flex-shrink: 0; }
+  .self-tag { background: var(--primary); color: #fff; }
+  .admin-tag { background: #fff0e2; color: #b85b16; }
+  .edit-pen { font-size: 10px; color: var(--sub); margin-left: 3px; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+  .tag-ok { color: var(--success); background: #eaf8f0; }
+  .tag-warn { color: var(--danger); background: #ffeded; }
+  .tag-neutral { color: var(--sub); background: #f2f3f5; }
+  .member-balance { display: flex; align-items: baseline; justify-content: space-between; padding: 7px 8px; background: #f8f9fb; border-radius: 6px; margin-bottom: 8px; }
+  .member-balance.low { background: #fff1f0; }
+  .balance-label { font-size: 10px; color: var(--sub); flex-shrink: 0; margin-right: 4px; }
+  .balance-value { font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .member-balance.low .balance-value { color: var(--danger); }
+  .member-numbers { display: flex; justify-content: space-between; margin-bottom: 7px; }
+  .member-numbers > div { display: flex; flex-direction: column; }
+  .num-label { font-size: 9.5px; color: var(--sub); }
+  .num-value { font-size: 12px; font-weight: 500; margin-top: 2px; }
+  .meal-counts { display: flex; justify-content: space-between; font-size: 10px; color: var(--sub); background: #fafbfc; border-radius: 5px; padding: 5px 7px; margin-bottom: 8px; }
+  .member-actions { display: flex; }
+  .mini-btn { flex: 1; height: 29px; line-height: 29px; text-align: center; border-radius: 6px; background: #f2f3f5; color: var(--text); font-size: 11.5px; border: none; cursor: pointer; margin-right: 6px; }
+  .mini-btn:last-child { margin-right: 0; }
+  .mini-btn.primary { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+  .member-readonly { text-align: center; font-size: 10px; color: var(--sub); padding: 7px 0; background: #f8f9fb; border-radius: 5px; }
+  .record-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .record-row:last-child { border-bottom: none; }
+  .record-title { font-size: 13px; font-weight: 500; }
+  .record-time, .record-remark { font-size: 10px; color: var(--sub); margin-top: 3px; line-height: 1.4; }
+  .record-amount { font-size: 15px; font-weight: 700; }
+  .amount-plus { color: var(--success); }
+  .amount-minus { color: var(--primary); }
+  .empty { text-align: center; padding: 26px 0; color: var(--sub); font-size: 12px; }
+  .step-tip { font-size: 11px; color: var(--sub); line-height: 1.6; padding: 2px 2px 12px; }
+  .member-item { display: flex; align-items: center; background: #fff; border: 1px solid transparent; border-radius: 8px; padding: 10px 12px; margin-bottom: 7px; box-shadow: 0 3px 12px rgba(31,41,55,.05); cursor: pointer; }
+  .member-item.active { border-color: var(--primary); background: #fffaf7; }
+  .member-item.locked { opacity: 0.62; }
+  .member-item .avatar { width: 34px; height: 34px; font-size: 13px; margin-right: 10px; }
+  .member-info { flex: 1; }
+  .member-info .member-name { font-size: 15px; }
+  .member-balance-sub { font-size: 11px; color: var(--sub); margin-top: 3px; }
+  .check-circle { width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .meal-list { display: flex; margin: 0 -4px 14px; }
+  .meal-item { flex: 1; margin: 0 4px; background: #fff; border: 1px solid transparent; border-radius: 9px; padding: 12px 4px; text-align: center; box-shadow: 0 3px 12px rgba(31,41,55,.05); cursor: pointer; }
+  .meal-item.active { border-color: var(--primary); background: #fffaf7; }
+  .meal-icon { font-size: 20px; margin-bottom: 4px; }
+  .meal-label { font-size: 14px; font-weight: 600; }
+  .meal-price { font-size: 13px; color: var(--primary); font-weight: 700; margin-top: 4px; }
+  .preview-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .preview-row:last-of-type { border-bottom: none; }
+  .preview-label { color: var(--sub); font-size: 12px; }
+  .preview-after { font-size: 17px; font-weight: 700; color: var(--primary); }
+  .preview-after.negative { color: var(--danger); }
+  .result-banner { background: #eaf8f0; border: 1px solid #c8ecd7; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; color: #147a45; line-height: 1.6; }
+  .result-banner.warn { background: #fff7e8; border-color: #ffdfa8; color: #b36b00; }
+  .result-action { margin-top: 5px; font-weight: 600; color: var(--primary); cursor: pointer; }
+  .primary-btn { width: 100%; height: 46px; line-height: 46px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; text-align: center; border: none; cursor: pointer; }
+  .preset-list { display: flex; margin: 0 -4px 12px; }
+  .preset-item { flex: 1; margin: 0 4px; height: 38px; line-height: 38px; text-align: center; border-radius: 6px; background: #f5f6f8; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .preset-item.active { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary); }
+  .amount-input-row { display: flex; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .amount-symbol { font-size: 22px; font-weight: 700; color: var(--primary); margin-right: 6px; }
+  .amount-input { flex: 1; border: none; outline: none; font-size: 22px; font-weight: 700; height: 36px; background: transparent; }
+  .remark-row { display: flex; align-items: center; margin-top: 12px; }
+  .remark-label { font-size: 12px; color: var(--sub); margin-right: 10px; }
+  .remark-input { flex: 1; border: none; outline: none; font-size: 12px; height: 30px; background: transparent; }
+  .trace-tip { font-size: 11px; color: var(--sub); margin-bottom: 10px; padding: 0 2px; }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .filter-chip { padding: 6px 13px; border-radius: 99px; background: #fff; color: var(--sub); font-size: 12px; cursor: pointer; box-shadow: 0 2px 8px rgba(31,41,55,.05); }
+  .filter-chip.active { background: var(--primary); color: #fff; font-weight: 600; }
+  .type-row { display: flex; background: #fff; border-radius: 7px; padding: 4px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(31,41,55,.05); }
+  .type-tab { flex: 1; text-align: center; height: 30px; line-height: 30px; border-radius: 5px; font-size: 12px; color: var(--sub); cursor: pointer; }
+  .type-tab.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+  .record-item { display: flex; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .record-item:last-child { border-bottom: none; }
+  .record-dot { width: 24px; height: 24px; border-radius: 50%; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-right: 9px; flex-shrink: 0; margin-top: 2px; }
+  .dot-plus { background: #eaf8f0; color: var(--success); }
+  .dot-minus { background: var(--primary-light); color: var(--primary); }
+  .record-main { flex: 1; min-width: 0; }
+  .record-right { display: flex; flex-direction: column; align-items: flex-end; margin-left: 8px; flex-shrink: 0; }
+  .revoke-btn { margin-top: 5px; font-size: 10px; color: var(--danger); border: 1px solid #ffd0cc; background: #fff5f4; border-radius: 5px; padding: 2px 7px; cursor: pointer; }
+  .revoked .record-title, .revoked .record-amount, .revoked .record-dot { text-decoration: line-through; color: var(--sub); }
+  .revoked-tag { font-size: 9px; color: var(--danger); background: #ffeded; padding: 1px 5px; border-radius: 4px; margin-left: 5px; }
+  .load-more { text-align: center; font-size: 11px; color: var(--sub); padding: 12px 0; cursor: pointer; }
+  .status-card { border-top: 3px solid var(--primary); }
+  .status-title { font-size: 11px; color: var(--sub); margin-bottom: 6px; }
+  .status-name { font-size: 18px; font-weight: 700; margin-right: 8px; }
+  .status-desc { font-size: 11px; color: var(--sub); margin-top: 4px; }
+  .status-unbound { font-size: 14px; color: var(--primary); font-weight: 500; }
+  .member-row { display: flex; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .member-row:last-child { border-bottom: none; }
+  .member-status { font-size: 11px; margin-top: 3px; }
+  .member-status.bound { color: var(--success); }
+  .member-status.unbound { color: var(--sub); }
+  .row-btn { font-size: 11px; height: 30px; line-height: 30px; border-radius: 6px; padding: 0 10px; border: none; cursor: pointer; }
+  .row-btn.primary { background: var(--primary); color: #fff; }
+  .row-btn.danger { background: #fff1f0; color: var(--danger); }
+  .guide-item { font-size: 11px; color: var(--sub); line-height: 1.9; }
+  .modal-mask { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,24,32,.5); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .modal { width: 300px; background: #fff; border-radius: 12px; padding: 18px; }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
+  .modal-content { font-size: 13px; color: #444; line-height: 1.7; white-space: pre-line; }
+  .modal-input { width: 100%; height: 40px; border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; font-size: 14px; outline: none; background: #fafbfc; }
+  .modal-btns { display: flex; margin-top: 16px; }
+  .modal-btn { flex: 1; height: 40px; line-height: 40px; border-radius: 6px; border: none; font-size: 14px; cursor: pointer; margin-right: 10px; }
+  .modal-btn:last-child { margin-right: 0; }
+  .modal-btn.cancel { background: #f2f3f5; color: var(--sub); }
+  .modal-btn.confirm { background: var(--primary); color: #fff; font-weight: 600; }
+  .modal-btn.danger { background: var(--danger); color: #fff; font-weight: 600; }
+  .toast { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); background: rgba(0,0,0,.78); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; z-index: 30; max-width: 280px; text-align: center; }
+  @media (max-width: 760px) {
+    body { flex-direction: column; align-items: center; padding: 12px; }
+    .side { width: 390px; max-width: 100%; padding-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>▮▮▮  ●</span></div>
+  <div class="navbar" id="navTitle"><span id="navBack" class="nav-back" style="display:none" data-act="nav-back">‹ 返回</span><span id="navText">共享饭卡账本</span></div>
+
+  <div class="content" id="app"></div>
+  <div class="tabbar" id="tabbar"></div>
+  <div id="overlay"></div>
+</div>
+
+<div class="side">
+  <h1>共享饭卡账本 · 本地预览</h1>
+  <p>与小程序同一套界面和记账规则：4 人各自绑定微信、自行核销与充值，撤销全量留痕。金额单位只有「元」整数。</p>
+  <div class="box">
+    <h3 style="margin-top:0">模拟当前登录微信</h3>
+    <p>切换身份体验各人权限（每人只能看到并登记自己的核销与充值；管理员另保留不限期撤销与解绑他人权限）：</p>
+    <select id="userSelect" onchange="switchUser(this.value)">
+      <option value="wx_admin">本人（管理员，已绑定）</option>
+      <option value="wx_a">同事A（普通成员，已绑定）</option>
+      <option value="wx_b">同事B（普通成员，已绑定）</option>
+      <option value="wx_c">同事C（普通成员，已绑定）</option>
+      <option value="wx_new">新微信（未绑定，可体验绑定）</option>
+    </select>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">当前规则</h3>
+    <p>• 核销页与充值页只显示并操作当前登录人自己；首页与流水页可查看全员明细与留痕</p>
+    <p>• 早餐 ¥5，午餐/晚餐各 ¥10，充值整数元</p>
+    <p>• 余额不足、为 0 或为负可继续核销，据实记负</p>
+    <p>• 每笔充值/核销记录操作人；撤销后原记录留痕并生成冲正流水</p>
+    <p>• 普通成员可撤销本人当天的充值/核销；管理员可撤销任意有效记录</p>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">演示数据</h3>
+    <p>预置 4 人数据覆盖余额充足/不足/透支/零余额。</p>
+    <button onclick="resetDemo()">重置演示数据</button>
+    <button class="ghost" onclick="clearAll()">清空账本</button>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">正式运行</h3>
+    <p>真实多人共享需在微信开发者工具导入项目，开通云开发并部署 <code>cardApi</code>，按《小程序项目档案.md》操作。</p>
+  </div>
+</div>
+
+<script>
+const KEY = 'canteen_card_preview_v2';
+const MEALS = [
+  { key:'breakfast', label:'早餐', price:5, priceText:'¥5', countField:'breakfastCount', icon:'🌅' },
+  { key:'lunch', label:'午餐', price:10, priceText:'¥10', countField:'lunchCount', icon:'☀️' },
+  { key:'dinner', label:'晚餐', price:10, priceText:'¥10', countField:'dinnerCount', icon:'🌙' }
+];
+const MEAL_MAP = { breakfast:MEALS[0], lunch:MEALS[1], dinner:MEALS[2] };
+const LOW = 10;
+const PRECETS = [100,200,300,500];
+const PAGE_SIZE = 20;
+
+function money(c){ const n=Number(c||0); return n<0?'-¥'+Math.abs(n):'¥'+n; }
+function esc(s){ return String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fmtTime(d){ const x=new Date(d), p=n=>n<10?'0'+n:''+n; return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`; }
+function shortTime(d){ const x=new Date(d), p=n=>n<10?'0'+n:''+n; return `${p(x.getMonth()+1)}-${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`; }
+function suggestMeal(){ const h=new Date().getHours(); return h<10?'breakfast':(h<15?'lunch':'dinner'); }
+function blankMembers(){ return [
+  { _id:'member_1', name:'本人', order:1, isAdmin:true, openid:'wx_admin', totalRecharge:0, totalConsumed:0, balance:0, breakfastCount:0, lunchCount:0, dinnerCount:0 },
+  { _id:'member_2', name:'同事A', order:2, isAdmin:false, openid:'wx_a', totalRecharge:0, totalConsumed:0, balance:0, breakfastCount:0, lunchCount:0, dinnerCount:0 },
+  { _id:'member_3', name:'同事B', order:3, isAdmin:false, openid:'wx_b', totalRecharge:0, totalConsumed:0, balance:0, breakfastCount:0, lunchCount:0, dinnerCount:0 },
+  { _id:'member_4', name:'同事C', order:4, isAdmin:false, openid:'wx_c', totalRecharge:0, totalConsumed:0, balance:0, breakfastCount:0, lunchCount:0, dinnerCount:0 }
+]; }
+
+function demoData(){
+  const m = blankMembers(), recs = [];
+  let seq = 1; const now = Date.now();
+  function addRec(type,memberId,amount,mealType,mealLabel,direction,minsAgo,remark='',isOld=false){
+    const createdAt = isOld ? new Date(now-60*60*24*1000-3600000).toISOString() : new Date(now-minsAgo*60000).toISOString();
+    recs.push({ _id:'r'+(seq++), type, status:'active', memberId, memberName:m.find(x=>x._id===memberId).name, mealType, mealLabel, amount, direction, remark, operatorOpenid:memberId==='member_1'?'wx_admin':(memberId==='member_2'?'wx_a':(memberId==='member_3'?'wx_b':'wx_c')), operatorName:m.find(x=>x._id===memberId).name, createdAt, revokedAt:null, revokedByName:'' });
+  }
+  function seed(id, recharge, items){
+    const mem = m.find(x=>x._id===id);
+    mem.totalRecharge = recharge; mem.balance = recharge;
+    addRec('recharge', id, recharge, '', '充值', 1, 60*24*3, '12月饭费');
+    items.forEach((it,i)=>{
+      const meal = MEAL_MAP[it];
+      mem.balance -= meal.price; mem.totalConsumed += meal.price; mem[meal.countField] += 1;
+      addRec('consume', id, meal.price, meal.key, meal.label, -1, 60*20 - i*75, '', i===0);
+    });
+  }
+  seed('member_1', 100, ['breakfast','lunch','dinner','lunch','breakfast','lunch','dinner']); // 余40
+  seed('member_2', 50, ['lunch','lunch','breakfast','lunch','lunch']); // 余5
+  seed('member_3', 30, ['lunch','lunch','lunch','dinner']); // 余-10
+  return { members:m, records:recs.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)) };
+}
+
+let state = {
+  tab:'index',
+  currentUser:'wx_admin',
+  ...demoData(),
+  selectedMemberId:'member_1',
+  selectedMeal:suggestMeal(),
+  amountInput:'', selectedPreset:0, remark:'',
+  filterMember:'all', filterType:'all', recordLimit:PAGE_SIZE,
+  banner:null, modal:null, toast:''
+};
+
+function viewer(){
+  const m=state.members.find(x=>x.openid && x.openid===state.currentUser);
+  return { openid:state.currentUser, memberId:m?m._id:'', name:m?m.name:'', isAdmin:m?!!m.isAdmin:false, isBound:!!m };
+}
+function canOperate(m){ const v=viewer(); return v.isBound && !!m && m.openid===v.openid; }
+function beijingDayKey(d){ return Math.floor((new Date(d).getTime()+8*3600000)/86400000); }
+function canRevoke(r){
+  const v=viewer();
+  if(!v.isBound||!r||r.status!=='active'||!['recharge','consume'].includes(r.type)) return false;
+  if(v.isAdmin) return true;
+  return r.memberId===v.memberId && r.operatorOpenid===v.openid && beijingDayKey(r.createdAt)===beijingDayKey(Date.now());
+}
+function memberById(id){ return state.members.find(m=>m._id===id); }
+function nameMap(){ const o={}; state.members.forEach(m=>o[m._id]=m.name); return o; }
+function mStatus(m){
+  if(m.balance<0) return {text:'已透支',low:true};
+  if(m.balance===0) return {text:'需充值',low:true};
+  if(m.balance<LOW) return {text:'余额不足',low:true};
+  return {text:'余额充足',low:false};
+}
+function load(){
+  try{ const raw=localStorage.getItem(KEY); if(raw){ const d=JSON.parse(raw); if(d.members&&d.records){state.members=d.members;state.records=d.records;} } }catch(e){}
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify({ members:state.members, records:state.records })); }
+function resetDemo(){ const d=demoData(); state.members=d.members; state.records=d.records; state.banner=null; save(); render(); showToast('已恢复演示数据'); }
+function clearAll(){ state.members=blankMembers(); state.records=[]; state.banner=null; save(); render(); showToast('账本已清空'); }
+function switchUser(u){ state.currentUser=u; state.selectedMemberId=viewer().memberId||''; state.banner=null; render(); }
+function showToast(t){ state.toast=t; renderOverlay(); clearTimeout(window._tt); window._tt=setTimeout(()=>{state.toast='';renderOverlay();},1800); }
+function addRecord(r){
+  const v=viewer(), mem=memberById(r.memberId);
+  state.records.unshift({ _id:'r'+Date.now()+Math.random().toString(16).slice(2), status:'active', memberId:r.memberId, memberName:mem.name, mealType:r.mealType||'', mealLabel:r.mealLabel, amount:r.amount, direction:r.direction, remark:r.remark||'', relatedRecordId:r.relatedRecordId||'', operatorOpenid:v.openid, operatorName:v.name, createdAt:new Date().toISOString(), revokedAt:null, revokedByName:'' });
+  save();
+  return state.records[0];
+}
+function doConsume(memberId, mealKey){
+  const m=memberById(memberId), meal=MEAL_MAP[mealKey];
+  if(!m||!meal) return;
+  m.balance-=meal.price; m.totalConsumed+=meal.price; m[meal.countField]+=1;
+  addRecord({ memberId, mealType:mealKey, mealLabel:meal.label, amount:meal.price, direction:-1 });
+  return { memberName:m.name, mealLabel:meal.label, amount:meal.price, balance:m.balance, isNegative:m.balance<0, needRecharge:m.balance<LOW };
+}
+function doRecharge(memberId, yuan, remark){
+  const m=memberById(memberId);
+  m.balance+=yuan; m.totalRecharge+=yuan;
+  addRecord({ memberId, mealType:'', mealLabel:'充值', amount:yuan, direction:1, remark });
+  return { memberName:m.name, amount:yuan, balance:m.balance };
+}
+function doRevoke(recordId, reason){
+  const r=state.records.find(x=>x._id===recordId), m=memberById(r.memberId), v=viewer();
+  if(!canRevoke(r)){ showToast('该记录不可撤销（仅本人当天记录，或联系管理员）'); return; }
+  if(r.type==='recharge'){ m.balance-=r.amount; m.totalRecharge-=r.amount; }
+  else { m.balance+=r.amount; m.totalConsumed-=r.amount; const meal=MEAL_MAP[r.mealType]; if(meal) m[meal.countField]=Math.max(0,m[meal.countField]-1); }
+  r.status='revoked'; r.revokedAt=new Date().toISOString(); r.revokedByName=v.name;
+  addRecord({ memberId:r.memberId, mealType:r.mealType, mealLabel:r.type==='recharge'?'撤销充值':'撤销核销', amount:r.amount, direction:r.type==='recharge'?-1:1, remark:reason, relatedRecordId:recordId });
+  save();
+  return { balance:m.balance };
+}
+
+function renderTabbar(){
+  const tabs=[['index','📋','总览'],['consume','🍚','用餐核销'],['recharge','➕','充值登记'],['records','📜','流水']];
+  document.getElementById('tabbar').innerHTML = tabs.map(([k,ico,txt])=>
+    `<div class="tab ${state.tab===k?'active':''}" data-act="tab" data-k="${k}"><div class="ico">${ico}</div><div>${txt}</div></div>`
+  ).join('');
+  const titles={index:'共享饭卡账本',consume:'用餐核销',recharge:'充值登记',records:'账本流水',bind:'成员身份绑定'};
+  document.getElementById('navText').textContent=titles[state.tab];
+  document.getElementById('navBack').style.display=state.tab==='bind'?'block':'none';
+}
+
+function renderIndex(){
+  const v=viewer(), ms=state.members;
+  const sum=ms.reduce((a,m)=>({r:a.r+m.totalRecharge,c:a.c+m.totalConsumed,b:a.b+m.balance,meals:a.meals+m.breakfastCount+m.lunchCount+m.dinnerCount}),{r:0,c:0,b:0,meals:0});
+  const alerts=ms.filter(m=>m.balance<LOW).map(m=>({id:m._id,isSelf:canOperate(m),tip:m.balance<0?`${m.name}已透支 ${money(Math.abs(m.balance))}，请登记充值抵扣补齐`:m.balance===0?`${m.name}余额为 0，请登记充值`:`${m.name}余额 ${money(m.balance)}，不足一顿午餐 ¥10，建议充值`}));
+  return `
+  <div class="hero">
+    <div class="hero-top"><div><div class="hero-title-row"><span class="hero-title">共享饭卡账本</span>${v.isAdmin?'<span class="hero-admin">管理员</span>':''}</div><div class="hero-sub">4 人共用 · 各自登录记账 · 云端同步</div></div><div class="hero-right"><div class="hero-badge">${sum.meals} 餐</div><div class="hero-bind" data-act="go-bind">${v.isBound?'账号绑定':'去绑定 ›'}</div></div></div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-label">卡内总余额</div><div class="hero-stat-value ${sum.b<0?'negative':''}">${money(sum.b)}</div></div>
+      <div class="hero-stat"><div class="hero-stat-label">累计充值</div><div class="hero-stat-value">${money(sum.r)}</div></div>
+      <div class="hero-stat"><div class="hero-stat-label">累计核销</div><div class="hero-stat-value">${money(sum.c)}</div></div>
+    </div>
+  </div>
+  ${!v.isBound?`<div class="bind-banner" data-act="go-bind">🔗 尚未绑定成员身份，点此选择你对应的成员 ›</div>`:''}
+  <div class="notice"><span class="ico">🍚</span><span>用餐后请及时自行核销：早餐 ¥5，午餐/晚餐各 ¥10；余额不足仍可记账记负，充值后自动抵扣。</span></div>
+  ${alerts.map(a=>`<div class="alert-item" data-act="go-recharge" data-id="${a.id}"><span>⚠️</span><span class="txt">${esc(a.tip)}</span>${a.isSelf?'<span class="go">去充值 ›</span>':''}</div>`).join('')}
+  <div class="section-head"><span class="section-title">每人明细</span><span class="section-sub">每人明细 · 点自己姓名改称呼</span></div>
+  <div class="member-grid">
+    ${ms.map(m=>{ const st=mStatus(m), can=canOperate(m); return `
+    <div class="member-card ${m.openid===v.openid&&v.isBound?'self-card':''}">
+      <div class="member-head">
+        <div class="avatar">${esc(m.name.slice(-2))}</div>
+        <div class="member-name-wrap" data-act="edit-name" data-id="${m._id}"><span class="member-name">${esc(m.name)}</span>${m.openid===v.openid&&v.isBound?'<span class="self-tag">我</span>':''}${m.isAdmin?'<span class="admin-tag">管理</span>':''}<span class="edit-pen">✎</span></div>
+        <span class="tag ${st.low?'tag-warn':'tag-ok'}">${st.text}</span>
+      </div>
+      <div class="member-balance ${st.low?'low':''}"><span class="balance-label">剩余余额</span><span class="balance-value">${money(m.balance)}</span></div>
+      <div class="member-numbers"><div><span class="num-label">充值总额</span><span class="num-value">${money(m.totalRecharge)}</span></div><div><span class="num-label">已核销</span><span class="num-value">${money(m.totalConsumed)}</span></div></div>
+      <div class="meal-counts"><span>早 ${m.breakfastCount}</span><span>午 ${m.lunchCount}</span><span>晚 ${m.dinnerCount}</span></div>
+      ${can?`<div class="member-actions"><button class="mini-btn" data-act="go-consume" data-id="${m._id}">核销</button><button class="mini-btn primary" data-act="go-recharge" data-id="${m._id}">充值</button></div>`:'<div class="member-readonly">由 TA 本人登记</div>'}
+    </div>`; }).join('')}
+  </div>
+  <div class="section-head"><span class="section-title">最近流水</span><span class="section-sub link" data-act="tab" data-k="records">查看全部 ›</span></div>
+  <div class="card" style="padding:4px 14px;">
+    ${state.records.length===0?'<div class="empty">还没有充值和核销记录，先登记一笔充值吧</div>':state.records.slice(0,6).map(r=>`
+    <div class="record-row"><div><div class="record-title">${esc(r.memberName)} · ${esc(r.mealLabel)}${r.status==='revoked'?'<span class="revoked-tag">已撤销</span>':''}</div><div class="record-time">${shortTime(r.createdAt)} · 操作人 ${esc(r.operatorName||'成员')}</div></div><div class="record-amount ${r.direction>0?'amount-plus':'amount-minus'}">${r.direction>0?'+':'-'}${money(r.amount)}</div></div>`).join('')}
+  </div>`;
+}
+
+function renderConsume(){
+  const v=viewer(), mem=memberById(state.selectedMemberId), meal=MEAL_MAP[state.selectedMeal];
+  const after=mem&&meal?mem.balance-meal.price:0, willNeg=mem&&meal&&after<0, st=mem?mStatus(mem):null;
+  return `
+  ${!v.isBound?`<div class="bind-banner" data-act="go-bind">尚未绑定成员身份，请先绑定后再登记核销 ›</div>`:''}
+  <div class="step-tip">仅显示并登记你本人的核销。用餐后选择餐别即可记账；余额不足或为负也可继续核销，余额据实记为负数，后续充值自动抵扣补齐。</div>
+  <div class="section-head"><span class="section-title">1. 用餐人员</span><span class="section-sub">仅本人</span></div>
+  ${state.members.filter(m=>canOperate(m)).map(m=>{const s=mStatus(m);return `
+  <div class="member-item active">
+    <div class="avatar">${esc(m.name.slice(-2))}</div><div class="member-info"><div class="member-name">${esc(m.name)}<span class="self-tag">我</span></div><div class="member-balance-sub">余额 ${money(m.balance)}</div></div>
+    <span class="tag ${s.low?'tag-warn':'tag-ok'}">${s.text}</span>
+  </div>`;}).join('')}
+  <div class="section-head"><span class="section-title">2. 餐别</span><span class="section-sub">按固定标准扣款</span></div>
+  <div class="meal-list">${MEALS.map(x=>`
+    <div class="meal-item ${state.selectedMeal===x.key?'active':''}" data-act="sel-meal" data-k="${x.key}">
+      <div class="meal-icon">${x.icon}</div><div class="meal-label">${x.label}</div><div class="meal-price">${x.priceText}</div>
+    </div>`).join('')}</div>
+  ${mem&&meal&&canOperate(mem)?`
+  <div class="card">
+    <div class="preview-row"><span class="preview-label">本次核销</span><span>${esc(mem.name)} · ${meal.label} ${meal.priceText}</span></div>
+    <div class="preview-row"><span class="preview-label">当前余额</span><span>${money(mem.balance)}</span></div>
+    <div class="preview-row"><span class="preview-label">核销后余额</span><span class="preview-after ${willNeg?'negative':''}">${money(after)}</span></div>
+    ${willNeg?'<div class="negative-tip" style="cursor:default">ℹ️ 核销后余额将为负，按透支记账；待录入充值金额后据实抵扣补齐。</div>':''}
+  </div>`:''}
+  ${state.banner?`<div class="result-banner ${state.banner.showRechargeBtn?'warn':''}">
+    <div>✅ ${esc(state.banner.text)}</div>
+    ${state.banner.rechargeTip?`<div style="margin-top:4px">${esc(state.banner.rechargeTip)}</div>`:''}
+    ${state.banner.showRechargeBtn?'<div class="result-action" data-act="go-recharge" data-id="'+state.selectedMemberId+'">去登记充值 ›</div>':''}
+  </div>`:''}
+  <button class="primary-btn" data-act="submit-consume">确认用餐核销</button>`;
+}
+
+function renderRecharge(){
+  const v=viewer(), mem=memberById(state.selectedMemberId);
+  return `
+  ${!v.isBound?`<div class="bind-banner" data-act="go-bind">尚未绑定成员身份，请先绑定后再登记充值 ›</div>`:''}
+  <div class="step-tip">仅显示并登记你本人的充值。登记交到饭卡的充值金额，仅做账本记录，不发起微信支付。</div>
+  <div class="section-head"><span class="section-title">1. 充值人员</span><span class="section-sub">仅本人</span></div>
+  ${state.members.filter(m=>canOperate(m)).map(m=>`
+  <div class="member-item active">
+    <div class="avatar">${esc(m.name.slice(-2))}</div><div class="member-info"><div class="member-name">${esc(m.name)}<span class="self-tag">我</span></div><div class="member-balance-sub">当前余额 ${money(m.balance)}</div></div>
+    <div class="check-circle">✓</div>
+  </div>`).join('')}
+  <div class="section-head"><span class="section-title">2. 充值金额</span><span class="section-sub">单位：元（整数）</span></div>
+  <div class="card">
+    ${mem&&mem.balance<0?`<div class="offset-tip" style="cursor:default">ℹ️ ${esc(mem.name)}当前透支 ${money(mem.balance)}，本次充值将先抵扣负数部分，余额据实更新。</div>`:''}
+    <div class="preset-list">${PRECETS.map(x=>`<div class="preset-item ${Number(state.selectedPreset)===x?'active':''}" data-act="preset" data-y="${x}">¥${x}</div>`).join('')}</div>
+    <div class="amount-input-row"><span class="amount-symbol">¥</span><input class="amount-input" type="number" placeholder="输入整数金额" value="${esc(state.amountInput)}" data-act="amount-input" /></div>
+    <div class="remark-row"><span class="remark-label">备注</span><input class="remark-input" placeholder="选填，如 12月饭费" value="${esc(state.remark)}" data-act="remark-input" /></div>
+  </div>
+  ${state.banner?`<div class="result-banner">✅ ${esc(state.banner)}</div>`:''}
+  <button class="primary-btn" data-act="submit-recharge">确认充值登记</button>`;
+}
+
+function renderRecords(){
+  const v=viewer();
+  const list=state.records.filter(r=>(state.filterMember==='all'||r.memberId===state.filterMember)&&(state.filterType==='all'||(state.filterType==='revoke'?r.type.startsWith('revoke_'):r.type===state.filterType))).slice(0,state.recordLimit);
+  const total=state.records.filter(r=>(state.filterMember==='all'||r.memberId===state.filterMember)&&(state.filterType==='all'||(state.filterType==='revoke'?r.type.startsWith('revoke_'):r.type===state.filterType))).length;
+  return `
+  <div class="trace-tip">📒 所有充值、核销与撤销操作均完整留痕，记录操作人与时间。${v.isAdmin?'管理员可撤销任意有效记录。':'可撤销本人当天的充值/核销记录，历史或他人记录请联系管理员。'}</div>
+  <div class="filter-row">
+    <div class="filter-chip ${state.filterMember==='all'?'active':''}" data-act="filter-member" data-id="all">全部人员</div>
+    ${state.members.map(m=>`<div class="filter-chip ${state.filterMember===m._id?'active':''}" data-act="filter-member" data-id="${m._id}">${esc(m.name)}</div>`).join('')}
+  </div>
+  <div class="type-row">
+    <div class="type-tab ${state.filterType==='all'?'active':''}" data-act="filter-type" data-t="all">全部</div>
+    <div class="type-tab ${state.filterType==='recharge'?'active':''}" data-act="filter-type" data-t="recharge">充值</div>
+    <div class="type-tab ${state.filterType==='consume'?'active':''}" data-act="filter-type" data-t="consume">核销</div>
+    <div class="type-tab ${state.filterType==='revoke'?'active':''}" data-act="filter-type" data-t="revoke">撤销</div>
+  </div>
+  <div class="card" style="padding:4px 14px;">
+    ${list.length===0?'<div class="empty">暂无符合条件的流水</div>':list.map(r=>`
+    <div class="record-item ${r.status==='revoked'?'revoked':''}">
+      <div class="record-dot ${r.direction>0?'dot-plus':'dot-minus'}">${r.direction>0?'+':'-'}</div>
+      <div class="record-main">
+        <div class="record-title">${esc(r.memberName)} · ${esc(r.mealLabel)}${r.status==='revoked'?'<span class="revoked-tag">已撤销</span>':''}</div>
+        <div class="record-time">${fmtTime(r.createdAt)} · 操作人 ${esc(r.operatorName||'成员')}</div>
+        ${r.remark?`<div class="record-remark">${r.type.startsWith('revoke_')?'撤销原因：':'备注：'}${esc(r.remark)}</div>`:''}
+        ${r.status==='revoked'?`<div class="record-remark">由 ${esc(r.revokedByName||'管理员')} 撤销</div>`:''}
+      </div>
+      <div class="record-right">
+        <div class="record-amount ${r.direction>0?'amount-plus':'amount-minus'}">${r.direction>0?'+':'-'}${money(r.amount)}</div>
+        ${canRevoke(r)?`<div class="revoke-btn" data-act="ask-revoke" data-id="${r._id}">撤销</div>`:''}
+      </div>
+    </div>`).join('')}
+    ${total>list.length?`<div class="load-more" data-act="load-more">加载更多（已显示 ${list.length}/${total}）</div>`:total>0?'<div class="load-more">没有更多了</div>':''}
+  </div>`;
+}
+
+function renderBind(){
+  const v=viewer();
+  return `
+  <div class="card status-card">
+    <div class="status-title">当前微信身份</div>
+    ${v.isBound?`<div><span class="status-name">${esc(v.name)}</span>${v.isAdmin?'<span class="admin-tag">管理员</span>':''}<div class="status-desc">已绑定，可自行登记充值与核销</div></div>`:'<div class="status-unbound">尚未绑定成员身份，请在下方选择你对应的成员</div>'}
+  </div>
+  <div class="section-head"><span class="section-title">4 位成员绑定状态</span><span class="section-sub">${v.isAdmin?'管理员可解绑他人':'仅限本人操作'}</span></div>
+  <div class="card" style="padding:4px 14px;">
+    ${state.members.map(m=>`
+    <div class="member-row">
+      <div class="avatar">${esc(m.name.slice(-2))}</div>
+      <div class="member-info">
+        <div class="member-name">${esc(m.name)}${m.isAdmin?'<span class="admin-tag">管理员</span>':''}${m.openid===v.openid&&v.isBound?'<span class="self-tag">我</span>':''}</div>
+        <div class="member-status ${m.openid?'bound':'unbound'}">${m.openid?(m.openid===v.openid?'当前微信已绑定':'已绑定其他微信'):'未绑定'}</div>
+      </div>
+      ${!v.isBound&&!m.openid?`<button class="row-btn primary" data-act="bind" data-id="${m._id}">绑定为 TA</button>`:''}
+      ${v.isAdmin&&m.openid&&m._id!==v.memberId?`<button class="row-btn danger" data-act="unbind" data-id="${m._id}">解绑</button>`:''}
+    </div>`).join('')}
+  </div>
+  <div class="card">
+    <div class="guide-item">1. 管理员先用本人微信绑定「本人（管理员）」</div>
+    <div class="guide-item">2. 其余 3 位同事各自打开小程序，选择对应成员绑定</div>
+    <div class="guide-item">3. 各人自行登记充值与用餐核销，流水页完整留痕</div>
+    <div class="guide-item">4. 记错时在「流水」页撤销：普通成员可撤销本人当天记录，管理员可撤销任意记录</div>
+  </div>`;
+}
+
+function renderOverlay(){
+  const o=document.getElementById('overlay');
+  let html='';
+  if(state.modal){
+    const md=state.modal;
+    html=`<div class="modal-mask" data-act="modal-mask">
+      <div class="modal">
+        <div class="modal-title">${esc(md.title)}</div>
+        ${md.input!==undefined?`<input class="modal-input" id="modalInput" value="${esc(md.input)}" maxlength="${md.maxlength||12}" placeholder="${esc(md.placeholder||'')}" />`:`<div class="modal-content">${esc(md.content)}</div>`}
+        <div class="modal-btns"><button class="modal-btn cancel" data-act="modal-cancel">取消</button><button class="modal-btn ${md.danger?'danger':'confirm'}" data-act="modal-confirm">${esc(md.confirmText||'确定')}</button></div>
+      </div>
+    </div>`;
+  }
+  if(state.toast) html+=`<div class="toast">${esc(state.toast)}</div>`;
+  o.innerHTML=html;
+}
+
+function render(){
+  renderTabbar();
+  document.getElementById('app').innerHTML = state.tab==='index'?renderIndex():state.tab==='consume'?renderConsume():state.tab==='recharge'?renderRecharge():state.tab==='records'?renderRecords():renderBind();
+  const sel=document.getElementById('userSelect'); if(sel) sel.value=state.currentUser;
+  renderOverlay();
+}
+
+document.getElementById('app').addEventListener('click', e=>{
+  const el=e.target.closest('[data-act]');
+  if(!el) return;
+  const act=el.dataset.act, id=el.dataset.id, v=viewer();
+  if(act==='tab'){ state.tab=el.dataset.k; state.banner=null; state.recordLimit=PAGE_SIZE; render(); return; }
+  if(act==='nav-back'){ state.tab='index'; render(); return; }
+  if(act==='go-bind'){ state.tab='bind'; render(); return; }
+  if(act==='go-consume'){ if(id&&!canOperate(memberById(id))){ showToast('请由 TA 本人登记'); return; } state.selectedMemberId=v.memberId; state.tab='consume'; state.banner=null; render(); return; }
+  if(act==='go-recharge'){ if(id&&!canOperate(memberById(id))){ showToast('请由 TA 本人登记'); return; } state.selectedMemberId=v.memberId; state.tab='recharge'; state.banner=null; render(); return; }
+  if(act==='sel-member'){ const m=memberById(id); if(!m||!canOperate(m))return; state.selectedMemberId=id; state.banner=null; render(); return; }
+  if(act==='sel-meal'){ state.selectedMeal=el.dataset.k; state.banner=null; render(); return; }
+  if(act==='preset'){ state.selectedPreset=Number(el.dataset.y); state.amountInput=el.dataset.y; render(); return; }
+  if(act==='filter-member'){ state.filterMember=id; state.recordLimit=PAGE_SIZE; render(); return; }
+  if(act==='filter-type'){ state.filterType=el.dataset.t; state.recordLimit=PAGE_SIZE; render(); return; }
+  if(act==='load-more'){ state.recordLimit+=PAGE_SIZE; render(); return; }
+  if(act==='edit-name'){
+    const m=memberById(id);
+    if(!v.isBound||id!==v.memberId){ showToast('仅本人可修改称呼'); return; }
+    state.modal={ type:'name', id, title:'修改成员称呼', input:m.name, confirmText:'保存' };
+    renderOverlay(); setTimeout(()=>document.getElementById('modalInput')?.focus(),30); return;
+  }
+  if(act==='bind'){
+    const m=memberById(id);
+    state.modal={ type:'bind', id, title:'确认绑定身份', content:`将当前微信绑定为「${m.name}」？\n绑定后只能以该身份自行登记充值与核销，如需变更请联系管理员解绑。`, confirmText:'确认绑定' };
+    renderOverlay(); return;
+  }
+  if(act==='unbind'){
+    const m=memberById(id);
+    state.modal={ type:'unbind', id, title:'解绑成员账号', content:`解绑「${m.name}」后，该同事需重新选择身份绑定。是否继续？`, confirmText:'确认解绑', danger:true };
+    renderOverlay(); return;
+  }
+  if(act==='ask-revoke'){
+    const r=state.records.find(x=>x._id===id);
+    if(!canRevoke(r)) return;
+    state.modal={ type:'revoke', id, title:v.isAdmin?'撤销记录':'撤销本人当天记录', content:`将撤销 ${r.memberName} 的「${r.mealLabel} ${r.direction>0?'+':'-'}${money(r.amount)}」，自动回滚余额与次数，原记录保留并标记为已撤销，同时新增冲正流水。`, input:'', placeholder:'填写撤销原因（选填）', maxlength:50, confirmText:'确认撤销', danger:true };
+    renderOverlay(); setTimeout(()=>document.getElementById('modalInput')?.focus(),30); return;
+  }
+  if(act==='submit-consume'){
+    if(!v.isBound){ showToast('请先绑定成员身份'); return; }
+    const m=memberById(state.selectedMemberId), meal=MEAL_MAP[state.selectedMeal];
+    if(!m||!meal||!canOperate(m)){ showToast('请先选择可操作的成员和餐别'); return; }
+    const after=m.balance-meal.price, tip=after<0?'\n核销后余额为负，将按透支记账，后续充值自动抵扣补齐':'';
+    state.modal={ type:'consume', title:'确认核销', content:`${m.name} · ${meal.label} ${meal.priceText}\n核销后余额 ${money(after)}${tip}`, confirmText:'确认核销' };
+    renderOverlay(); return;
+  }
+  if(act==='submit-recharge'){
+    if(!v.isBound){ showToast('请先绑定成员身份'); return; }
+    const m=memberById(state.selectedMemberId);
+    if(!m||!canOperate(m)){ showToast('请先选择可操作的成员'); return; }
+    const raw=String(state.amountInput||'').trim();
+    if(!/^\d+$/.test(raw)){ showToast('请输入整数金额（单位：元）'); return; }
+    const yuan=Number(raw);
+    if(!Number.isInteger(yuan)||yuan<=0||yuan>10000){ showToast('单次充值需在 1 ~ 10000 元之间'); return; }
+    state.modal={ type:'recharge', title:'确认充值登记', content:`为 ${m.name} 登记充值 ¥${yuan}\n登记后余额 ${money(m.balance+yuan)}`, confirmText:'确认登记' };
+    renderOverlay(); return;
+  }
+});
+
+document.getElementById('tabbar').addEventListener('click', e=>{
+  const el=e.target.closest('[data-act="tab"]');
+  if(el){ state.tab=el.dataset.k; state.banner=null; state.recordLimit=PAGE_SIZE; render(); }
+});
+document.getElementById('navTitle').addEventListener('click', e=>{
+  if(e.target.closest('[data-act="nav-back"]')){ state.tab='index'; render(); }
+});
+document.getElementById('app').addEventListener('input', e=>{
+  const act=e.target.dataset.act;
+  if(act==='amount-input'){ state.amountInput=e.target.value; state.selectedPreset=0; }
+  if(act==='remark-input'){ state.remark=e.target.value; }
+});
+document.getElementById('overlay').addEventListener('click', e=>{
+  if(e.target.dataset.act==='modal-mask'||e.target.dataset.act==='modal-cancel'){ state.modal=null; renderOverlay(); return; }
+  if(e.target.dataset.act==='modal-confirm'){
+    const md=state.modal; if(!md) return;
+    const val=()=>document.getElementById('modalInput')?.value||'';
+    if(md.type==='name'){
+      const name=val().trim(); if(!name){ showToast('请输入姓名'); return; }
+      memberById(md.id).name=name; save(); state.modal=null; render(); showToast('已更新称呼'); return;
+    }
+    if(md.type==='bind'){
+      const m=memberById(md.id);
+      m.openid=state.currentUser; state.selectedMemberId=m._id; save(); state.modal=null; render(); showToast('绑定成功'); return;
+    }
+    if(md.type==='unbind'){
+      memberById(md.id).openid=''; save(); state.modal=null; render(); showToast('已解绑'); return;
+    }
+    if(md.type==='revoke'){
+      doRevoke(md.id, val().trim()); state.modal=null; render(); showToast('已撤销并留痕'); return;
+    }
+    if(md.type==='consume'){
+      const res=doConsume(state.selectedMemberId,state.selectedMeal);
+      const rechargeTip=res.isNegative?`⚠️ 当前已透支 ${money(Math.abs(res.balance))}，请及时登记充值补齐`:res.needRecharge?'⚠️ 余额不足一顿午餐 ¥10，建议登记充值':'';
+      state.banner={ text:`${res.memberName}${res.mealLabel}核销成功，扣款 ${money(res.amount)}，剩余 ${money(res.balance)}`, rechargeTip, showRechargeBtn:res.needRecharge };
+      state.modal=null; render(); return;
+    }
+    if(md.type==='recharge'){
+      const yuan=Number(String(state.amountInput).trim());
+      const res=doRecharge(state.selectedMemberId,yuan,state.remark);
+      state.banner=`已为 ${res.memberName} 登记充值 ${money(res.amount)}，当前余额 ${money(res.balance)}`;
+      state.amountInput=''; state.selectedPreset=0; state.remark='';
+      state.modal=null; render(); return;
+    }
+  }
+});
+
+load();
+render();
+</script>
+</body>
+</html>

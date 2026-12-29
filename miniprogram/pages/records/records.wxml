@@ -1,0 +1,81 @@
+<view class="page">
+  <view wx:if="{{errorText}}" class="card error-card">
+    <view class="error-msg">{{errorText}}</view>
+    <button class="ghost-btn" bindtap="onRetry">重试</button>
+  </view>
+
+  <block wx:else>
+    <view class="trace-tip">📒 所有充值、核销与撤销操作均完整留痕，记录操作人与时间。{{isAdmin ? '管理员可撤销任意有效记录。' : '可撤销本人当天的充值/核销记录，历史或他人记录请联系管理员。'}}</view>
+
+    <!-- 按成员筛选 -->
+    <scroll-view class="filter-scroll" scroll-x>
+      <view class="filter-row">
+        <view
+          class="filter-chip {{filterMemberId === 'all' ? 'active' : ''}}"
+          bindtap="onFilterMember"
+          data-id="all"
+        >全部人员</view>
+        <view
+          wx:for="{{members}}"
+          wx:key="_id"
+          class="filter-chip {{filterMemberId === item._id ? 'active' : ''}}"
+          bindtap="onFilterMember"
+          data-id="{{item._id}}"
+        >{{item.name}}</view>
+      </view>
+    </scroll-view>
+
+    <!-- 按类型筛选 -->
+    <view class="type-row">
+      <view class="type-tab {{filterType === 'all' ? 'active' : ''}}" bindtap="onFilterType" data-type="all">全部</view>
+      <view class="type-tab {{filterType === 'recharge' ? 'active' : ''}}" bindtap="onFilterType" data-type="recharge">充值</view>
+      <view class="type-tab {{filterType === 'consume' ? 'active' : ''}}" bindtap="onFilterType" data-type="consume">核销</view>
+      <view class="type-tab {{filterType === 'revoke' ? 'active' : ''}}" bindtap="onFilterType" data-type="revoke">撤销</view>
+    </view>
+
+    <view class="card records-card">
+      <view wx:if="{{loading && records.length === 0}}" class="empty-box">加载中...</view>
+      <view wx:elif="{{records.length === 0}}" class="empty-box">暂无符合条件的流水</view>
+      <view wx:for="{{records}}" wx:key="_id" class="record-item {{item.isRevoked ? 'revoked' : ''}}">
+        <view class="record-dot {{item.isPositive ? 'dot-plus' : 'dot-minus'}}">{{item.isPositive ? '+' : '-'}}</view>
+        <view class="record-main">
+          <view class="record-title-line">
+            <text class="record-title">{{item.memberName}} · {{item.mealLabel}}</text>
+            <text wx:if="{{item.isRevoked}}" class="revoked-tag">已撤销</text>
+          </view>
+          <view class="record-time">{{item.timeText}} · 操作人 {{item.operatorName || '成员'}}</view>
+          <view wx:if="{{item.remark}}" class="record-remark">{{item.isRevokeRecord ? '撤销原因：' : '备注：'}}{{item.remark}}</view>
+          <view wx:if="{{item.revokeNote}}" class="record-remark">{{item.revokeNote}}</view>
+        </view>
+        <view class="record-right">
+          <view class="record-amount {{item.isPositive ? 'amount-plus' : 'amount-minus'}}">{{item.amountText}}</view>
+          <view wx:if="{{item.canRevoke}}" class="revoke-btn" bindtap="onRevokeTap" data-id="{{item._id}}">撤销</view>
+        </view>
+      </view>
+
+      <view wx:if="{{loadingMore}}" class="load-more">加载中...</view>
+      <view wx:elif="{{!hasMore && records.length > 0}}" class="load-more">没有更多了</view>
+    </view>
+  </block>
+
+  <!-- 撤销确认弹窗 -->
+  <view wx:if="{{showRevokeDialog}}" class="modal-mask" bindtap="onCloseRevokeDialog">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">{{isAdmin ? '撤销记录' : '撤销本人当天记录'}}</view>
+      <view class="modal-desc">
+        将撤销 {{revokeTarget.memberName}} 的「{{revokeTarget.mealLabel}} {{revokeTarget.amountText}}」，自动回滚余额与次数，原记录保留并标记为已撤销，同时新增一条冲正流水。
+      </view>
+      <input
+        class="modal-input"
+        value="{{revokeReason}}"
+        bindinput="onRevokeReasonInput"
+        maxlength="50"
+        placeholder="填写撤销原因（选填）"
+      />
+      <view class="modal-btns">
+        <button class="modal-btn cancel" bindtap="onCloseRevokeDialog">取消</button>
+        <button class="modal-btn confirm" bindtap="onConfirmRevoke">确认撤销</button>
+      </view>
+    </view>
+  </view>
+</view>

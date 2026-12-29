@@ -1,0 +1,85 @@
+<view class="page">
+  <view wx:if="{{needBind}}" class="bind-banner" bindtap="onGoBind">
+    <text class="bind-banner-text">尚未绑定成员身份，请先绑定后再登记充值 ›</text>
+  </view>
+
+  <view class="step-tip">仅显示并登记你本人的充值。登记交到饭卡的充值金额，仅做账本记录，不发起微信支付。</view>
+
+  <view wx:if="{{errorText}}" class="card error-card">
+    <view class="error-msg">{{errorText}}</view>
+    <button class="ghost-btn" bindtap="onRetry">重试</button>
+  </view>
+
+  <block wx:else>
+    <!-- 充值人员（仅本人） -->
+    <view class="section-head">
+      <text class="section-title">1. 充值人员</text>
+      <text class="section-sub">仅本人</text>
+    </view>
+    <view class="member-list">
+      <view
+        wx:for="{{members}}"
+        wx:key="_id"
+        class="member-item {{selectedMemberId === item._id ? 'active' : ''}}"
+      >
+        <view class="member-avatar">{{item.avatarText}}</view>
+        <view class="member-info">
+          <view class="member-name">{{item.name}}<text wx:if="{{item.isSelf}}" class="self-tag">我</text></view>
+          <view class="member-balance-sub">当前余额 {{item.balanceText}}</view>
+        </view>
+        <view wx:if="{{selectedMemberId === item._id}}" class="check-circle">✓</view>
+      </view>
+    </view>
+
+    <!-- 充值金额 -->
+    <view class="section-head">
+      <text class="section-title">2. 充值金额</text>
+      <text class="section-sub">单位：元（整数）</text>
+    </view>
+    <view class="card">
+      <view wx:if="{{isNegativeSelected}}" class="offset-tip">
+        ℹ️ {{selectedMember.name}}当前透支 {{selectedMember.balanceText}}，本次充值将先抵扣负数部分，余额据实更新。
+      </view>
+      <view class="preset-list">
+        <view
+          wx:for="{{presets}}"
+          wx:key="*this"
+          class="preset-item {{selectedPreset === item ? 'active' : ''}}"
+          bindtap="onPresetTap"
+          data-yuan="{{item}}"
+        >¥{{item}}</view>
+      </view>
+      <view class="amount-input-row">
+        <text class="amount-symbol">¥</text>
+        <input
+          class="amount-input"
+          type="number"
+          value="{{amountInput}}"
+          bindinput="onAmountInput"
+          placeholder="输入整数金额"
+          maxlength="5"
+        />
+      </view>
+      <view class="remark-row">
+        <text class="remark-label">备注</text>
+        <input
+          class="remark-input"
+          value="{{remark}}"
+          bindinput="onRemarkInput"
+          placeholder="选填，如 12月饭费"
+          maxlength="50"
+        />
+      </view>
+    </view>
+
+    <view wx:if="{{resultBanner}}" class="result-banner">{{resultBanner}}</view>
+
+    <button
+      class="primary-btn submit-btn {{submitting ? 'disabled' : ''}}"
+      bindtap="onSubmit"
+      disabled="{{submitting}}"
+    >
+      {{submitting ? '登记中...' : '确认充值登记'}}
+    </button>
+  </block>
+</view>

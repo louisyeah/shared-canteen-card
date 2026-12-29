@@ -1,0 +1,62 @@
+<view class="page">
+  <view class="card status-card">
+    <view class="status-title">当前微信身份</view>
+    <view wx:if="{{isBound}}" class="status-bound">
+      <text class="status-name">{{viewer.name}}</text>
+      <text wx:if="{{isAdmin}}" class="admin-badge">管理员</text>
+      <text class="status-desc">已绑定，可自行登记充值与核销</text>
+    </view>
+    <view wx:else class="status-unbound">
+      尚未绑定成员身份，请在下方选择你对应的成员
+    </view>
+  </view>
+
+  <view wx:if="{{errorText}}" class="card error-card">
+    <view class="error-msg">{{errorText}}</view>
+    <button class="ghost-btn" bindtap="onRetry">重试</button>
+  </view>
+
+  <block wx:else>
+    <view class="section-head">
+      <text class="section-title">4 位成员绑定状态</text>
+      <text class="section-sub">{{isAdmin ? '管理员可解绑他人' : '仅限本人操作'}}</text>
+    </view>
+    <view class="card member-list">
+      <view wx:for="{{members}}" wx:key="_id" class="member-row {{item.isSelf ? 'self-row' : ''}}">
+        <view class="avatar">{{item.avatarText}}</view>
+        <view class="member-info">
+          <view class="member-name">
+            {{item.name}}
+            <text wx:if="{{item.isAdmin}}" class="admin-badge">管理员</text>
+            <text wx:if="{{item.isSelf}}" class="self-badge">我</text>
+          </view>
+          <view class="member-status {{item.bound ? 'bound' : 'unbound'}}">
+            {{item.bound ? (item.isSelf ? '当前微信已绑定' : '已绑定其他微信') : '未绑定'}}
+          </view>
+        </view>
+        <button
+          wx:if="{{item.canBindHere}}"
+          class="row-btn primary"
+          bindtap="onBindTap"
+          data-id="{{item._id}}"
+          data-name="{{item.name}}"
+        >绑定为 TA</button>
+        <button
+          wx:elif="{{item.canUnbindHere}}"
+          class="row-btn danger"
+          bindtap="onUnbindTap"
+          data-id="{{item._id}}"
+          data-name="{{item.name}}"
+        >解绑</button>
+      </view>
+    </view>
+
+    <view class="card guide-card">
+      <view class="guide-title">使用流程</view>
+      <view class="guide-item">1. 管理员先用本人微信绑定「本人（管理员）」</view>
+      <view class="guide-item">2. 其余 3 位同事各自打开小程序，选择对应成员绑定</view>
+      <view class="guide-item">3. 各人自行登记充值与用餐核销，流水页完整留痕</view>
+      <view class="guide-item">4. 记错时在「流水」页撤销：本人可撤销当天记录，历史或他人记录由管理员撤销</view>
+    </view>
+  </block>
+</view>

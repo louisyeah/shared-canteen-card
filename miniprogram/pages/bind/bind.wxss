@@ -1,0 +1,159 @@
+.status-card {
+  border-top: 6rpx solid var(--color-primary);
+}
+
+.status-title {
+  font-size: 24rpx;
+  color: var(--color-text-sub);
+  margin-bottom: 12rpx;
+}
+
+.status-bound {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.status-name {
+  font-size: 36rpx;
+  font-weight: 700;
+  margin-right: 12rpx;
+}
+
+.status-desc {
+  width: 100%;
+  font-size: 24rpx;
+  color: var(--color-text-sub);
+  margin-top: 8rpx;
+}
+
+.status-unbound {
+  font-size: 28rpx;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.admin-badge {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: var(--color-primary);
+  color: #ffffff;
+  margin-left: 8rpx;
+}
+
+.self-badge {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  margin-left: 8rpx;
+}
+
+.error-card {
+  text-align: center;
+}
+
+.error-msg {
+  color: var(--color-danger);
+  font-size: 26rpx;
+  margin-bottom: 20rpx;
+}
+
+.member-list {
+  padding: 4rpx 24rpx;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid var(--color-border);
+}
+
+.member-row:last-child {
+  border-bottom: none;
+}
+
+.self-row {
+  background: #fffaf7;
+}
+
+.avatar {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 24rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.member-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.member-name {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.member-status {
+  font-size: 23rpx;
+  margin-top: 6rpx;
+}
+
+.member-status.bound {
+  color: var(--color-success);
+}
+
+.member-status.unbound {
+  color: var(--color-text-sub);
+}
+
+.row-btn {
+  font-size: 24rpx;
+  height: 60rpx;
+  line-height: 60rpx;
+  border-radius: 10rpx;
+  padding: 0 20rpx;
+  margin: 0;
+  border: none;
+}
+
+.row-btn::after {
+  border: none;
+}
+
+.row-btn.primary {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.row-btn.danger {
+  background: #fff1f0;
+  color: var(--color-danger);
+}
+
+.guide-card {
+  padding-bottom: 8rpx;
+}
+
+.guide-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  margin-bottom: 14rpx;
+}
+
+.guide-item {
+  font-size: 24rpx;
+  color: var(--color-text-sub);
+  line-height: 1.9;
+}

@@ -1,0 +1,19 @@
+# WorkBuddy 工作区数据（日志、截图、缓存安装包等，非源码）
+.workbuddy/
+
+# 微信开发者工具个人/本地配置
+project.private.config.json
+
+# 会话与专家描述文件
+*.miora
+
+# 内部运维档案（含云环境 ID、体验成员、备案状态等，公开发布时不纳入）
+小程序项目档案.md
+
+# 云函数本地依赖（部署时由云端安装）
+cloudfunctions/cardApi/node_modules/
+
+# 系统与编辑器产物
+.DS_Store
+Thumbs.db
+*.log

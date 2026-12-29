@@ -1,0 +1,139 @@
+<view class="page">
+  <!-- 饭卡整体情况 -->
+  <view class="hero">
+    <view class="hero-top">
+      <view>
+        <view class="hero-title-row">
+          <text class="hero-title">共享饭卡账本</text>
+          <text wx:if="{{isAdmin}}" class="hero-admin">管理员</text>
+        </view>
+        <view class="hero-sub">4 人共用 · 各自登录记账 · 云端同步</view>
+      </view>
+      <view class="hero-right">
+        <view class="hero-badge">{{summary.totalMeals}} 餐</view>
+        <view class="hero-bind" bindtap="onGoBind">{{isBound ? '账号绑定' : '去绑定 ›'}}</view>
+      </view>
+    </view>
+    <view class="hero-stats">
+      <view class="hero-stat">
+        <view class="hero-stat-label">卡内总余额</view>
+        <view class="hero-stat-value {{summary.totalBalanceNegative ? 'negative' : ''}}">{{summary.totalBalanceText}}</view>
+      </view>
+      <view class="hero-stat">
+        <view class="hero-stat-label">累计充值</view>
+        <view class="hero-stat-value">{{summary.totalRechargeText}}</view>
+      </view>
+      <view class="hero-stat">
+        <view class="hero-stat-label">累计核销</view>
+        <view class="hero-stat-value">{{summary.totalConsumedText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 未绑定身份引导 -->
+  <view wx:if="{{isBound === false && !errorText && !loading}}" class="bind-banner" bindtap="onGoBind">
+    <text class="bind-banner-icon">🔗</text>
+    <text class="bind-banner-text">尚未绑定成员身份，点此选择你对应的成员，绑定后即可自行核销与充值</text>
+    <text class="bind-banner-go">去绑定 ›</text>
+  </view>
+
+  <!-- 加载/错误状态 -->
+  <view wx:if="{{loading && members.length === 0}}" class="card loading-box">账本加载中...</view>
+  <view wx:elif="{{errorText}}" class="card error-box">
+    <view class="error-title">账本暂时打不开</view>
+    <view class="error-desc">{{errorText}}</view>
+    <view class="error-hint">请确认已开通云开发、创建 card_members 与 ledger_records 集合，并上传 cardApi 云函数。</view>
+    <button class="ghost-btn" bindtap="onRetry">重试</button>
+  </view>
+
+  <block wx:else>
+    <!-- 用餐后及时核销提醒 -->
+    <view class="notice">
+      <text class="notice-icon">🍚</text>
+      <text class="notice-text">用餐后请及时自行核销：早餐 ¥5，午餐/晚餐各 ¥10；余额不足仍可记账记负，充值后自动抵扣。</text>
+    </view>
+
+    <!-- 余额不足提醒 -->
+    <view wx:if="{{lowBalanceAlerts.length > 0}}" class="alert-list">
+      <view wx:for="{{lowBalanceAlerts}}" wx:key="memberId" class="alert-item" bindtap="onGoRecharge" data-id="{{item.memberId}}">
+        <text class="alert-icon">⚠️</text>
+        <text class="alert-text">{{item.tip}}</text>
+        <text wx:if="{{item.isSelf}}" class="alert-action">去充值 ›</text>
+      </view>
+    </view>
+
+    <!-- 每人明细 -->
+    <view class="section-head">
+      <text class="section-title">每人明细</text>
+      <text class="section-sub">每人明细 · 点自己姓名可改称呼</text>
+    </view>
+
+    <view class="member-grid">
+      <view wx:for="{{members}}" wx:key="_id" class="member-card {{item.isSelf ? 'self-card' : ''}}">
+        <view class="member-head">
+          <view class="member-avatar">{{item.avatarText}}</view>
+          <view class="member-name-wrap" bindtap="onEditName" data-id="{{item._id}}" data-name="{{item.name}}">
+            <text class="member-name">{{item.name}}</text>
+            <text wx:if="{{item.isSelf}}" class="self-tag">我</text>
+            <text wx:if="{{item.isAdmin}}" class="admin-tag">管理</text>
+            <text class="edit-pen">✎</text>
+          </view>
+          <text class="tag {{item.isLow ? 'tag-warn' : 'tag-ok'}}">{{item.statusText}}</text>
+        </view>
+
+        <view class="member-balance {{item.isLow ? 'balance-low' : ''}}">
+          <text class="balance-label">剩余余额</text>
+          <text class="balance-value">{{item.balanceText}}</text>
+        </view>
+
+        <view class="member-numbers">
+          <view><text class="num-label">充值总额</text><text class="num-value">{{item.totalRechargeText}}</text></view>
+          <view><text class="num-label">已核销</text><text class="num-value">{{item.totalConsumedText}}</text></view>
+        </view>
+
+        <view class="meal-counts">
+          <text>早 {{item.breakfastCount}}</text>
+          <text>午 {{item.lunchCount}}</text>
+          <text>晚 {{item.dinnerCount}}</text>
+        </view>
+
+        <view wx:if="{{item.canOperate}}" class="member-actions">
+          <button class="mini-btn" bindtap="onGoConsume" data-id="{{item._id}}">核销</button>
+          <button class="mini-btn primary" bindtap="onGoRecharge" data-id="{{item._id}}">充值</button>
+        </view>
+        <view wx:else class="member-readonly">由 TA 本人登记</view>
+      </view>
+    </view>
+
+    <!-- 最近流水 -->
+    <view class="section-head records-head">
+      <text class="section-title">最近流水</text>
+      <text class="section-sub link" bindtap="onGoRecords">查看全部 ›</text>
+    </view>
+    <view class="card records-card">
+      <view wx:if="{{records.length === 0}}" class="empty-box">还没有充值和核销记录，先登记一笔充值吧</view>
+      <view wx:for="{{records}}" wx:key="_id" class="record-row {{item.isRevoked ? 'record-revoked' : ''}}">
+        <view class="record-main">
+          <view class="record-title">
+            {{item.memberName}} · {{item.mealLabel}}
+            <text wx:if="{{item.isRevoked}}" class="revoked-tag">已撤销</text>
+          </view>
+          <view class="record-time">{{item.timeText}} · 操作人 {{item.operatorName || '成员'}}</view>
+        </view>
+        <view class="record-amount {{item.isPositive ? 'amount-plus' : 'amount-minus'}}">{{item.amountText}}</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 修改称呼弹窗 -->
+  <view wx:if="{{showNameDialog}}" class="modal-mask" bindtap="onCloseNameDialog">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">修改成员称呼</view>
+      <input class="modal-input" value="{{editingName}}" bindinput="onNameInput" maxlength="12" placeholder="请输入姓名" focus />
+      <view class="modal-btns">
+        <button class="modal-btn cancel" bindtap="onCloseNameDialog">取消</button>
+        <button class="modal-btn confirm" bindtap="onSaveName">保存</button>
+      </view>
+    </view>
+  </view>
+</view>
