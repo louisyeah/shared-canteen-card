@@ -70,7 +70,7 @@
 
 5. 上传并部署 `cloudfunctions/cardApi`（勾选「云端安装依赖」），首次调用时 `ensureMembers()` 会自动写入 4 位初始成员。
 
-也可直接用浏览器打开 `preview.html` 体验交互：它用 localStorage 模拟数据与 5 个微信身份，不依赖云环境，适合快速演示与回归对比。
+也可直接用浏览器打开 `preview.html` 体验交互：它用 localStorage 模拟数据与 5 个微信身份，不依赖云环境，适合快速演示与回归对比。在线演示：<https://louisyeah.github.io/shared-canteen-card/preview.html>（GitHub Pages 由 `main` 分支根目录发布）。
 
 ## 云函数 API
 
